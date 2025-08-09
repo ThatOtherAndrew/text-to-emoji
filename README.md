@@ -1,7 +1,13 @@
-# WXT + Svelte
+## 📄➡️😀
 
-This template should help get you started developing with Svelte in WXT.
+A browser extension to convert all text on a page to emojis.
 
-## Recommended IDE Setup
+## Installation
 
-[VS Code](https://code.visualstudio.com/) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode).
+Clone the repo and run:
+
+```
+git clone https://github.com/ThatOtherAndrew/text-to-emoji
+bun i
+bun dev
+```
