@@ -1,4 +1,31 @@
+import emojilib from 'emojilib';
+import levenschtein from 'fast-levenshtein';
+
 const skipTags = ['STYLE', 'SCRIPT'];
+let emojiMap: Record<string, string[]> = {};
+
+for (const [emoji, keywords] of Object.entries(emojilib)) {
+    for (const keyword of keywords) {
+        if (!emojiMap[keyword]) {
+            emojiMap[keyword] = [];
+        }
+        emojiMap[keyword].push(emoji);
+    }
+}
+
+function textToEmoji(text: string): string {
+    let minDistance = Infinity;
+    let closestKeyword = '';
+    for (const keyword of Object.keys(emojiMap)) {
+        const distance = levenschtein.get(text, keyword);
+        if (distance < minDistance) {
+            minDistance = distance;
+            closestKeyword = keyword;
+        }
+    }
+
+    return emojiMap[closestKeyword]?.[0];
+}
 
 function connectObserver(observer: MutationObserver) {
     observer.observe(document.body, {
@@ -9,7 +36,7 @@ function connectObserver(observer: MutationObserver) {
 }
 
 function transformText(text: string): string {
-    return text.toUpperCase();
+    return text.replace(/\w+/g, textToEmoji);
 }
 
 function processTextNode(node: Text, observer: MutationObserver | null = null) {
