@@ -1,20 +1,63 @@
 const skipTags = ['STYLE', 'SCRIPT'];
 
+function connectObserver(observer: MutationObserver) {
+    observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+    });
+}
+
+function transformText(text: string): string {
+    return text.toUpperCase();
+}
+
+function processTextNode(node: Text, observer: MutationObserver | null = null) {
+    if (
+        node.textContent.trim().length === 0 ||
+        (node.parentElement && skipTags.includes(node.parentElement.tagName))
+    ) {
+        return;
+    }
+
+    observer?.disconnect();
+    node.textContent = transformText(node.textContent);
+    if (observer !== null) connectObserver(observer);
+}
+
+function walkNode(node: Node) {
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+        processTextNode(walker.currentNode as Text);
+    }
+}
+
 export default defineContentScript({
     matches: ['<all_urls>'],
     main() {
-        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-        while (walker.nextNode()) {
-            const node = walker.currentNode as Text;
-            if (
-                node.textContent.trim().length === 0 ||
-                (node.parentElement && skipTags.includes(node.parentElement.tagName))
-            ) {
-                continue;
-            }
+        const observer = new MutationObserver(mutations => {
+            for (const mutation of mutations) {
+                if (mutation.type === 'characterData') {
+                    processTextNode(mutation.target as Text, observer);
+                    continue;
+                }
 
-            console.log(node, node.textContent);
-            node.textContent = node.textContent.toUpperCase();
-        }
+                if (mutation.type !== 'childList') continue;
+
+                mutation.addedNodes.forEach(node => {
+                    if (node.nodeType === Node.TEXT_NODE) {
+                        processTextNode(node as Text, observer);
+                    } else if (node.nodeType === Node.ELEMENT_NODE) {
+                        walkNode(node);
+                    }
+                });
+            }
+        });
+
+        // Initial walk
+        walkNode(document.body);
+
+        // Observe for changes
+        connectObserver(observer);
     },
 });
