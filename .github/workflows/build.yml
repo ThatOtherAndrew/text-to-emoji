@@ -27,6 +27,7 @@ jobs:
         with:
           name: extension-zip
           path: .output/*.zip
+          include-hidden-files: true
 
   build-firefox:
     runs-on: ubuntu-latest
@@ -48,3 +49,4 @@ jobs:
         with:
           name: extension-zip-firefox
           path: .output/*.zip
+          include-hidden-files: true
